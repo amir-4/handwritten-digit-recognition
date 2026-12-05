@@ -35,9 +35,9 @@ def get_classifier():
 
 
 def main():
-    st.set_page_config(page_title="DigitCanvas", page_icon="✍️", layout="wide")
+    st.set_page_config(page_title="Handwritten Digit Recognition", page_icon="✍️", layout="wide")
     st.html("<style>.stMainBlockContainer { max-width: 70rem; padding-top: 2.75rem; }</style>")
-    st.title("DigitCanvas")
+    st.title("Handwritten Digit Recognition")
     st.markdown("Draw a digit to classify it, rebuild it, or blend it with another drawing.")
 
     classify_tab, autoencoder_tab = st.tabs(["Classify", "Autoencoder"])

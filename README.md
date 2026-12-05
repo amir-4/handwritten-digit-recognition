@@ -1,56 +1,58 @@
-# DigitCanvas
+# Handwritten Digit Recognition
 
-تطبيق Streamlit محلي مبني على معمل **Day 04 — Part 07**. ارسم رقم من 0 لـ9 بالماوس أو باللمس. تبويب **Classify** بيخمّن الرقم، وتبويب **Autoencoder** بيعيد بناء رسمتك ويخلّيك تجرّب المزج بين رسمتين.
+Draw a digit from **0 to 9** and explore what two PyTorch models do with the same handwriting. This local Streamlit app grew out of the **Day 04 — Part 07** training and inference lab. You can classify a digit, see how it changes when compressed and rebuilt, and blend two drawings using the autoencoder.
 
-## شغّله على Windows
+## Try it
 
-افتح PowerShell جوه فولدر `handwritten-digit-recognition`. الأوامر دي بتستخدم Python 3.12 وبتشغّل التطبيق على جهازك.
+| Mode | What you do | What the app shows |
+| --- | --- | --- |
+| **Classify** | Draw one digit with your mouse or finger and select **Predict**. | The predicted digit, its model score, the three most likely digits, and an expandable view with all ten scores and the model's 8×8 input. |
+| **Autoencoder → Reconstruct** | Draw a digit and select **Reconstruct**. | The original 8×8 input, the rebuilt image, and a difference map. Brighter purple marks larger pixel changes. The mean squared error (MSE) summarizes those changes. |
+| **Autoencoder → Blend** | Draw and submit A and B, then move the slider. | The two reconstructed endpoints and the shape decoded from a mix of their eight-number representations. At 0% you see A's reconstruction. At 100% you see B's. |
+
+For a quick demo, draw a **7** in **Classify**, recreate it in **Reconstruct**, then blend a **7** and a **0** to see what the decoder produces between them.
+
+## How it works
+
+```mermaid
+flowchart LR
+    A["Draw one digit"] --> B["Center and resize to 8×8 grayscale"]
+    B --> C["Normalize 64 pixels to 0–1"]
+    C --> D["Classifier → scores for 0–9"]
+    C --> E["Encoder → 8 numbers"]
+    E --> F["Decoder → rebuilt 8×8 image"]
+```
+
+The lab uses the [scikit-learn Digits dataset](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html), which contains 1,797 grayscale digit images with pixel values from 0 to 16. The app prepares your drawing in the same format and divides pixel values by 16 before inference.
+
+- The **classifier** uses fully connected layers of size **64 → 128 → 64 → 10**, with BatchNorm and Dropout from the lab. Softmax turns its ten outputs into scores for the digit classes.
+- The **autoencoder** uses **64 → 32 → 8 → 32 → 64**. It learns to reconstruct its input by minimizing pixel-level MSE. In **Blend**, the app interpolates between the two encoded vectors before decoding the result.
+- Both models run on the CPU. Streamlit caches the loaded models, and PyTorch uses evaluation and inference modes when serving results.
+
+## Run locally
+
+Open a terminal in the repository folder. The Windows commands below use Python 3.12.
 
 ```powershell
 py -3.12 -m venv .venv
 .\.venv\Scripts\python.exe -m pip install --index-url https://download.pytorch.org/whl/cpu "torch>=2.6,<3"
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
-.\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1
 ```
 
-افتح `http://127.0.0.1:8501` لو المتصفح ما اتفتحش تلقائي. أول 3 أوامر للتجهيز أول مرة. بعد كده شغّل آخر أمر بس من فولدر المشروع. عشان تقفل التطبيق، اضغط `Ctrl+C` في نفس التيرمنال.
+### Add the model weights
 
-على macOS أو Linux، استخدم `python3.12 -m venv .venv` لإنشاء البيئة و`.venv/bin/python` مع أوامر `pip install -r requirements.txt` و`streamlit run app.py --server.address 127.0.0.1`.
+The two modes load separate checkpoint files from the same folder as `app.py`. The weights are stored locally and excluded from Git.
 
-لو ويندوز منع تحميل PyTorch برسالة `WinError 4551`، جرّب نسخة الـCPU في البيئة الجديدة بالأوامر اللي فوق. لو المنع استمر، استخدم بيئة تشغيل معتمدة من مسؤول الجهاز. [دليل تثبيت PyTorch](https://pytorch.org/get-started/locally/).
-
-## حط أوزان المعمل
-
-انسخ `digit_classifier.pth` اللي حفظته في المعمل جنب `app.py` واعمل Refresh. غيّر مسار المثال للمكان اللي حفظت فيه الملف عندك.
-
-```powershell
-Copy-Item -LiteralPath 'C:\path\to\lab\digit_classifier.pth' -Destination .\digit_classifier.pth
-```
-
-لو الملف اتفقد ولسه جلسة المعمل مفتوحة، شغّل خلية الحفظ بعد استرجاع `best_state`. لو الجلسة قفلت، أعد تشغيل التدريب وخلية الحفظ في الـnotebook. لو بتستخدم Colab، نزّل الملف من لوحة **Files** الأول. الـcheckpoint فيه `model_state` و`input_features=64` و`num_classes=10` و`normalization_divisor=16` و`class_names` و`best_epoch`.
-
-لو الملف غايب، لوحة الرسم تشتغل وزر **Predict** يتفعّل بعد إضافة الأوزان. ملف الأوزان مستبعد من Git في `.gitignore`، فكل نسخة من المشروع بتحتاج نسخة محلية من أوزان المعمل.
-
-## استخدم التطبيق وعدّل عليه
-
-- **Autoencoder → Reconstruct** بيعرض الرسم اللي دخل للنموذج، وإعادة البناء، وخريطة الفرق. كل ما قيمة **MSE** تصغر، كل ما البكسلات الناتجة تبقى أقرب للرسم اللي دخل للنموذج.
-- **Autoencoder → Blend** بيخلّيك ترسم A وB وتحدد نسبة المزج بالسلايدر. النسبة بتتطبّق على التمثيلين اللي كل واحد فيهم 8 قيم. عند 0% بتشوف إعادة بناء A، وعند 100% بتشوف إعادة بناء B.
-- **All scores and 8 × 8 model input** بتفتح معاينة شكل الرقم اللي دخل للنموذج واحتمالات العشر فئات.
-- `app.py` فيه الواجهة والنتائج. `drawing_pad.py` وفولدر `drawing_pad/` فيهم لوحة الرسم. `preprocessing.py` بيوسّط الرسم ويصغّره لشبكة رمادية 8×8 بقيم من 0 إلى 16.
-- `digit_model.py` فيه نفس طبقات `DigitClassifier` بتاعة المعمل وتحميل الأوزان. قبل التوقع، الـ64 قيمة بتتقسم على 16، وبعده `softmax` بيحوّل مخرجات النموذج لاحتمالات.
-- التطبيق بيحمّل النموذج على CPU وبيحتفظ بيه بين مرات تحديث الواجهة. `eval()` بيثبّت سلوك BatchNorm وبيقفّل Dropout، و`inference_mode()` بيوقّف تتبّع العمليات المطلوبة للتدريب. احتمالات الصورة الواحدة بتعبّر عن مخرجات النموذج للصورة دي، ودقة النموذج بتتقاس على مجموعة اختبار منفصلة.
-
-مراجع [لوحات Streamlit التفاعلية](https://docs.streamlit.io/develop/concepts/custom-components/components-v2/mount) و[تحميل أوزان PyTorch](https://docs.pytorch.org/docs/stable/generated/torch.load.html).
-
-## درّب الـAutoencoder لو ملف الأوزان مش موجود
-
-من فولدر المشروع، بعد تثبيت `requirements.txt`، شغّل الأمر ده مرة واحدة. هيحفظ `autoencoder.pth` جنب `app.py` من تدريب على CPU لمدة 50 epoch باستخدام نفس بنية الموديل وتقسيمة بيانات المعمل. الملف مستبعد من Git زي ملف الـClassifier. [بيانات Digits](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html).
+| File | How to get it |
+| --- | --- |
+| `digit_classifier.pth` | Run the classifier training and checkpoint-saving sections of the [lab notebook](Training%20%26%20Inference%20lab%20project.ipynb), or copy a checkpoint you already saved from that lab. |
+| `autoencoder.pth` | Run the training command below. It trains the lab's autoencoder for 50 epochs on the CPU and saves its weights next to `app.py`. |
 
 ```powershell
 .\.venv\Scripts\python.exe train_autoencoder.py
 ```
 
-لو عندك أوزان من جلسة النوتبوك وحابب تستخدمها، احفظها في فولدر التطبيق من خلية بعد انتهاء التدريب. استخدم الخطوة دي لما `autoencoder.pth` يكون غير موجود، أو غيّر الاسم لو عايز تحتفظ بالملفين.
+If you already have a trained autoencoder in your notebook session, you can export it from the project folder instead:
 
 ```python
 torch.save(
@@ -59,10 +61,32 @@ torch.save(
 )
 ```
 
-## شغّل الاختبارات
+### Launch the app
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run app.py --server.address 127.0.0.1
+```
+
+Open [localhost:8501](http://127.0.0.1:8501) if the browser does not open automatically. Use the launch command again on later visits, and press `Ctrl+C` to stop the app.
+
+On macOS or Linux, create the environment with `python3.12 -m venv .venv`, then use `.venv/bin/python` to install `requirements.txt`, train, and launch. For platform-specific CPU wheels, see the [PyTorch installation guide](https://pytorch.org/get-started/locally/).
+
+## Project files
+
+| File | What it contains |
+| --- | --- |
+| [`app.py`](app.py) | Streamlit entry point and classification tab |
+| [`drawing_pad.py`](drawing_pad.py) and [`drawing_pad/`](drawing_pad/) | Shared mouse and touch drawing component |
+| [`preprocessing.py`](preprocessing.py) | Cropping, centering, and conversion to the 8×8 model input |
+| [`digit_model.py`](digit_model.py) | Classifier architecture, checkpoint loading, and inference |
+| [`autoencoder_model.py`](autoencoder_model.py) and [`autoencoder_ui.py`](autoencoder_ui.py) | Autoencoder, reconstruction, and the blending interface |
+| [`train_autoencoder.py`](train_autoencoder.py) | Reproducible autoencoder training |
+| [`tests/`](tests/) | Drawing, checkpoint, inference, and interface tests |
+
+Run the tests with:
 
 ```powershell
 .\.venv\Scripts\python.exe -m unittest discover -s tests -v
 ```
 
-الاختبارات بتغطي تجهيز الرسم، تحميل أوزان النموذجين، ترتيب احتمالات التصنيف، ونقط البداية والنهاية في المزج. أوزان الاختبار مؤقتة عشان تختبر سلوك الكود بمعزل عن تدريب المعمل.
+The tests use temporary checkpoints, so you can run them before training either model.
