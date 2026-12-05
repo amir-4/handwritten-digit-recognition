@@ -9,7 +9,7 @@ DRAWING_SIZE = 320
 PNG_PREFIX = "data:image/png;base64,"
 
 
-def prepare_drawing(data_url: str) -> np.ndarray:
+def prepare_drawing(data_url: str, *, for_classification: bool = False) -> np.ndarray:
     """Convert the drawing pad's white strokes to bright-on-dark lab pixels."""
     if not isinstance(data_url, str) or not data_url.startswith(PNG_PREFIX) or len(data_url) > 600_000:
         raise ValueError("Could not read the drawing. Clear the pad and try again.")
@@ -35,8 +35,12 @@ def prepare_drawing(data_url: str) -> np.ndarray:
     # Use even dimensions so the fitted digit can sit exactly in the center.
     pixels_per_cell = 16
     canvas_size = 8 * pixels_per_cell
-    scale = 7 * pixels_per_cell / max(crop.size)
+    fit_cells = 7.5 if for_classification else 7
+    scale = fit_cells * pixels_per_cell / max(crop.size)
     size = tuple(max(2, 2 * round(length * scale / 2)) for length in crop.size)
+    if for_classification:
+        # The lab digits fill most rows but leave more space at the sides.
+        size = (min(size[0], round(5.5 * pixels_per_cell)), size[1])
     crop = crop.resize(size, Image.Resampling.LANCZOS)
     centered = Image.new("L", (canvas_size, canvas_size))
     centered.paste(crop, ((canvas_size - size[0]) // 2, (canvas_size - size[1]) // 2))

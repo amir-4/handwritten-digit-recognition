@@ -23,7 +23,7 @@ flowchart LR
     E --> F["Decoder → rebuilt 8×8 image"]
 ```
 
-The lab uses the [scikit-learn Digits dataset](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html), which contains 1,797 grayscale digit images with pixel values from 0 to 16. The app prepares your drawing in the same format and divides pixel values by 16 before inference.
+The lab uses the [scikit-learn Digits dataset](https://scikit-learn.org/stable/modules/generated/sklearn.datasets.load_digits.html), which contains 1,797 grayscale digit images with pixel values from 0 to 16. The app divides pixel values by 16 before inference. In **Classify**, it centers strokes with extra space at the sides to better match the shape of the lab inputs. The notebook's test accuracy measures performance on held-out Digits samples. Drawings from a browser can look different after conversion to 8×8.
 
 - The **classifier** uses fully connected layers of size **64 → 128 → 64 → 10**, with BatchNorm and Dropout from the lab. Softmax turns its ten outputs into scores for the digit classes.
 - The **autoencoder** uses **64 → 32 → 8 → 32 → 64**. It learns to reconstruct its input by minimizing pixel-level MSE. In **Blend**, the app interpolates between the two encoded vectors before decoding the result.

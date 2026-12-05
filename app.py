@@ -62,7 +62,7 @@ def classifier_studio():
             from digit_model import predict_probabilities
 
             try:
-                pixels = prepare_drawing(action.get("png", ""))
+                pixels = prepare_drawing(action.get("png", ""), for_classification=True)
                 probabilities = predict_probabilities(classifier, pixels)
             except ValueError as error:
                 st.session_state.digit_error = str(error)

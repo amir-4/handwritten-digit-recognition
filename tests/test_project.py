@@ -71,6 +71,17 @@ class PreprocessingTests(TestCase):
         with self.assertRaisesRegex(ValueError, "Draw a digit"):
             prepare_drawing(png_data_url(Image.new("RGBA", (DRAWING_SIZE, DRAWING_SIZE))))
 
+    def test_classification_keeps_wide_drawings_away_from_side_columns(self):
+        image = Image.new("RGBA", (DRAWING_SIZE, DRAWING_SIZE))
+        ImageDraw.Draw(image).rectangle((30, 30, 250, 250), fill="white")
+        drawing = png_data_url(image)
+        classification = prepare_drawing(drawing, for_classification=True)
+        reconstruction = prepare_drawing(drawing)
+
+        self.assertTrue(np.all(classification[:, [0, 7]] == 0))
+        self.assertTrue(np.all(classification[[0, 7], 3] > 0))
+        self.assertTrue(np.all(reconstruction[:, [0, 7]].max(axis=0) > 0))
+
 
 class CheckpointTests(TestCase):
     def test_exact_architecture(self):
