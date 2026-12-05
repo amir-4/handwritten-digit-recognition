@@ -9,7 +9,15 @@ DRAWING_SIZE = 320
 PNG_PREFIX = "data:image/png;base64,"
 
 
-def prepare_drawing(data_url: str, *, for_classification: bool = False) -> np.ndarray:
+def prepare_drawing(data_url: str) -> np.ndarray:
+    return _prepare_drawing(data_url, for_classification=False)
+
+
+def prepare_classifier_drawing(data_url: str) -> np.ndarray:
+    return _prepare_drawing(data_url, for_classification=True)
+
+
+def _prepare_drawing(data_url: str, *, for_classification: bool) -> np.ndarray:
     """Convert the drawing pad's white strokes to bright-on-dark lab pixels."""
     if not isinstance(data_url, str) or not data_url.startswith(PNG_PREFIX) or len(data_url) > 600_000:
         raise ValueError("Could not read the drawing. Clear the pad and try again.")

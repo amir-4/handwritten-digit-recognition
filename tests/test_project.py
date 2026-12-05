@@ -1,8 +1,10 @@
 import base64
+import sys
 from io import BytesIO
 from pathlib import Path
 from shutil import copyfile
 from tempfile import TemporaryDirectory
+from types import ModuleType
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -13,7 +15,7 @@ from streamlit.testing.v1 import AppTest
 from torch import nn
 
 from digit_model import CheckpointError, DigitClassifier, load_checkpoint, predict_probabilities
-from preprocessing import DRAWING_SIZE, PNG_PREFIX, prepare_drawing
+from drawing_preprocessing import DRAWING_SIZE, PNG_PREFIX, prepare_classifier_drawing, prepare_drawing
 
 APP_PATH = Path(__file__).resolve().parents[1] / "app.py"
 
@@ -75,7 +77,7 @@ class PreprocessingTests(TestCase):
         image = Image.new("RGBA", (DRAWING_SIZE, DRAWING_SIZE))
         ImageDraw.Draw(image).rectangle((30, 30, 250, 250), fill="white")
         drawing = png_data_url(image)
-        classification = prepare_drawing(drawing, for_classification=True)
+        classification = prepare_classifier_drawing(drawing)
         reconstruction = prepare_drawing(drawing)
 
         self.assertTrue(np.all(classification[:, [0, 7]] == 0))
@@ -133,6 +135,24 @@ class CheckpointTests(TestCase):
 
 
 class AppTests(TestCase):
+    def test_predict_after_redeploy_with_legacy_preprocessing_in_memory(self):
+        legacy = ModuleType("preprocessing")
+        legacy.DRAWING_SIZE = DRAWING_SIZE
+        legacy.prepare_drawing = prepare_drawing
+        with TemporaryDirectory() as folder:
+            folder = Path(folder)
+            app_path = copyfile(APP_PATH, folder / "app.py")
+            save_test_checkpoint(folder / "digit_classifier.pth")
+            predict = {"kind": "predict", "png": png_data_url(sample_drawing())}
+            with (
+                patch.dict(sys.modules, {"preprocessing": legacy}),
+                patch("drawing_pad.draw_digit", side_effect=[None, predict]),
+            ):
+                app = AppTest.from_file(app_path, default_timeout=20).run()
+                app.run()
+            self.assertFalse(app.exception)
+            self.assertEqual(app.metric[0].value, "0")
+
     def test_drawing_pad_without_checkpoint(self):
         with TemporaryDirectory() as folder:
             app = AppTest.from_file(copyfile(APP_PATH, Path(folder) / "app.py"), default_timeout=20).run()

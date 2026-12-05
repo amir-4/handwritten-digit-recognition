@@ -6,7 +6,7 @@ from PIL import Image
 
 from autoencoder_ui import autoencoder_studio
 from drawing_pad import draw_digit
-from preprocessing import prepare_drawing
+from drawing_preprocessing import prepare_classifier_drawing
 
 CHECKPOINT_PATH = Path(__file__).resolve().with_name("digit_classifier.pth")
 
@@ -62,7 +62,7 @@ def classifier_studio():
             from digit_model import predict_probabilities
 
             try:
-                pixels = prepare_drawing(action.get("png", ""), for_classification=True)
+                pixels = prepare_classifier_drawing(action.get("png", ""))
                 probabilities = predict_probabilities(classifier, pixels)
             except ValueError as error:
                 st.session_state.digit_error = str(error)

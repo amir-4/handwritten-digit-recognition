@@ -5,7 +5,7 @@ import streamlit as st
 from PIL import Image, ImageOps
 
 from drawing_pad import draw_digit
-from preprocessing import prepare_drawing
+from drawing_preprocessing import prepare_drawing
 
 STYLES = """
 <style>

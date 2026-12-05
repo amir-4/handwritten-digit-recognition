@@ -2,7 +2,7 @@ from pathlib import Path
 
 import streamlit as st
 
-from preprocessing import DRAWING_SIZE
+from drawing_preprocessing import DRAWING_SIZE
 
 ASSETS = Path(__file__).resolve().parent / "drawing_pad"
 

@@ -77,7 +77,7 @@ On macOS or Linux, create the environment with `python3.12 -m venv .venv`, then 
 | --- | --- |
 | [`app.py`](app.py) | Streamlit entry point and classification tab |
 | [`drawing_pad.py`](drawing_pad.py) and [`drawing_pad/`](drawing_pad/) | Shared mouse and touch drawing component |
-| [`preprocessing.py`](preprocessing.py) | Cropping, centering, and conversion to the 8×8 model input |
+| [`drawing_preprocessing.py`](drawing_preprocessing.py) | Cropping, centering, and conversion to the 8×8 model input |
 | [`digit_model.py`](digit_model.py) | Classifier architecture, checkpoint loading, and inference |
 | [`autoencoder_model.py`](autoencoder_model.py) and [`autoencoder_ui.py`](autoencoder_ui.py) | Autoencoder, reconstruction, and the blending interface |
 | [`train_autoencoder.py`](train_autoencoder.py) | Reproducible autoencoder training |
